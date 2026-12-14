@@ -152,6 +152,36 @@
         .content {
             padding: 25px;
         }
+        .bulk-banner {
+            background: #eaf4fc;
+            border: 1px solid #aed6f1;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .bulk-banner span {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        .sync-all-btn {
+            background-color: #16a085;
+            color: white;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .sync-all-btn:hover {
+            background-color: #117a65;
+        }
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -374,6 +404,11 @@
     </div>
 
     <div class="content">
+        <div class="bulk-banner">
+            <span>📌 ከ5ቱ የመዝገብ ፎቶዎች የተወሰዱ 220 ስሞች በሲስተሙ ውስጥ ተካተዋል።</span>
+            <button type="button" class="sync-all-btn" onclick="syncAllInitialToFirebase()">☁️ ሁሉንም ወደ Firebase አስገባ</button>
+        </div>
+
         <div class="stats-grid">
             <div class="stat-card">
                 <h4>ጠቅላላ የተመዘገቡ ህፃናት</h4>
@@ -490,7 +525,7 @@
                         <th>መለያ</th>
                         <th>የህፃኑ ሙሉ ስም</th>
                         <th>ፆታ</th>
-                        <th>ዕድሜ</th>
+                        <th>ዕድሜ/ክፍል</th>
                         <th>ቀበሌ</th>
                         <th>የህፃኑ ሁኔታ</th>
                         <th>ትምህርት</th>
@@ -530,9 +565,258 @@
         measurementId: "G-Y3YVTHKR4L"
     };
 
+    const RAW_IMPORT_RECORDS = [
+        { regNo: "1", name: "ዘላለም ዋጋ ቃል", gender: "ወንድ", ageInfo: "01 / 7" },
+        { regNo: "2", name: "ራህማኤል አበበ አዳነ", gender: "ሴት", ageInfo: "03 / 3" },
+        { regNo: "3", name: "እመቤቴል አበበ ጊዮን", gender: "ሴት", ageInfo: "01 / 3" },
+        { regNo: "4", name: "ሃናዮት አልማዘው አዋቂሰው", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "5", name: "ይክኑት ላላስቲ ሀይሉ", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "6", name: "ሊቃመላኩ አስረስ", gender: "ወንድ", ageInfo: "02 / 4" },
+        { regNo: "7", name: "ፍቅረአዲስ አዳነው ቃል", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "8", name: "ላፍማት ሙሉፈር ዳኛቸው", gender: "ወንድ", ageInfo: "01 / 5" },
+        { regNo: "9", name: "ሚዛነት ሞላ መቆያ", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "10", name: "ላዋይሽ እንዳለው ሞላ", gender: "ሴት", ageInfo: "02 / 2" },
+        { regNo: "11", name: "ዳንነት ዘውዱ ቃሉ", gender: "ሴት", ageInfo: "02 / 5" },
+        { regNo: "12", name: "ይትአለም ዳኜ ሌሎች", gender: "ሴት", ageInfo: "02 / 7" },
+        { regNo: "13", name: "አድናኤም ሰለለ ወንድሙ", gender: "ሴት", ageInfo: "01 / 5" },
+        { regNo: "14", name: "ይሁኔ ሪጋ ታደሰ", gender: "ወንድ", ageInfo: "03 / 4" },
+        { regNo: "15", name: "ተክሌ ሀይሉ አዳነ", gender: "ወንድ", ageInfo: "02 / 3" },
+        { regNo: "16", name: "መቅደስ ካሳሁን አደለ", gender: "ሴት", ageInfo: "01 / 3" },
+        { regNo: "17", name: "አስርሃም ወርቅነህ ንጉሴ", gender: "ወንድ", ageInfo: "02 / 5" },
+        { regNo: "18", name: "ንፁህ አስተርአያ አደለ", gender: "ሴት", ageInfo: "02 / 3" },
+        { regNo: "19", name: "ናትናኤል ይነታው አስማው", gender: "ወንድ", ageInfo: "02 / 3" },
+        { regNo: "20", name: "ዮናስ አየለ ጌታ", gender: "ሴት", ageInfo: "01 / 5" },
+        { regNo: "21", name: "ቃልኪዳን ቃለ ጌታ", gender: "ወንድ", ageInfo: "01 / 11" },
+        { regNo: "22", name: "ማር ሀይሉ አያሌው አዲስ", gender: "ወንድ", ageInfo: "01 / 7" },
+        { regNo: "23", name: "አስናቀባይ ሞላ ጀምበር", gender: "ወንድ", ageInfo: "03 / 5" },
+        { regNo: "24", name: "ፅጌረዳ አባይ አለማየሁ", gender: "ሴት", ageInfo: "03 / 9" },
+        { regNo: "25", name: "አስርሃም አባይ አለማየሁ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "26", name: "ሞት አለ አለማየሁ የኔሰው", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "27", name: "ስመኝው በለጠ አሞኜ", gender: "ወንድ", ageInfo: "02 / 5" },
+        { regNo: "28", name: "ያስራስ አስርሃም ጌታቸው", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "29", name: "ለታ ቃል ናታቸው ተስፋ", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "30", name: "ሀና ፍቃዱ ጫኔ", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "31", name: "ጊዮን ዳሬ ተስፋው", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "32", name: "መስከረት መርቆ ዳምጤ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "33", name: "ኤፍራስ ጤና ዲሞስ", gender: "ሴት", ageInfo: "02 / 4" },
+        { regNo: "34", name: "ፍቅር መለስ አስናቀ", gender: "ሴት", ageInfo: "02 / 6" },
+        { regNo: "35", name: "ቆምነገር ላቀናው ዳኜ", gender: "ሴት", ageInfo: "02 / 7" },
+        { regNo: "36", name: "ደምስ ላቀናው ዳኜ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "37", name: "ያለባል ታችናው ዳኜ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "38", name: "ዳንኤል ወንድም አስጠሎ", gender: "ወንድ", ageInfo: "02 / 7" },
+        { regNo: "39", name: "ላስትይት ወንድም አስጠሎ", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "40", name: "ማህዘገባ ያረስ ላላ", gender: "ሴት", ageInfo: "02 / 7" },
+        { regNo: "41", name: "ሀና መላኩ አስረስ", gender: "ሴት", ageInfo: "02 / 7" },
+        { regNo: "42", name: "አገሬ ታምራን ዘለለው", gender: "ሴት", ageInfo: "02 / 4" },
+        { regNo: "43", name: "ቃልኪዳን ዳሬ ሀብታም", gender: "ሴት", ageInfo: "03 / 4" },
+        { regNo: "44", name: "ዳዊት ተመስገን", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "45", name: "ሙሉአባይ ዳሬ ሀብታም", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "46", name: "አዲነት አስረስ ዳኜ", gender: "ሴት", ageInfo: "02 / 7" },
+        { regNo: "47", name: "ጤናሁን ጤናው ወዳጅ", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "48", name: "በትቃል ይካለኝ አልማው", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "49", name: "ሜንግስቱ ይታያል አስማማው", gender: "ወንድ", ageInfo: "01 / 1" },
+
+        { regNo: "52", name: "ሰላም ዘውዱ አያላው ሙሉ", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "53", name: "በረከት ምስጋናው ሞላ አየለ", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "54", name: "ፋናው አያሌው ጌታ", gender: "ወንድ", ageInfo: "02 / 3" },
+        { regNo: "55", name: "ሃላሁን እንዳለማየሁ ዳምጤ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "56", name: "ምስጋናው ጊዮን ሞላ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "57", name: "ሚካኤል መሃንት አለማየሁ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "58", name: "ለረከት ንጉስ አታም", gender: "ወንድ", ageInfo: "01 / 2" },
+        { regNo: "59", name: "ናትናኤል ሀብቴ ቃል", gender: "ወንድ", ageInfo: "02 / 4" },
+        { regNo: "60", name: "ስጦታ ማር ይመውቅ", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "61", name: "ማስተዋል ምሩ ዳኜ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "62", name: "ይቻለም ኤርስ ዋኜ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "63", name: "ራህማት ራስ ቃኜ", gender: "ሴት", ageInfo: "01 / 3" },
+        { regNo: "64", name: "ቃልኪዳን ስምእነህ ሀይሉ", gender: "ሴት", ageInfo: "01 / 3" },
+        { regNo: "65", name: "ሞዕረት ሙሉጌታ ያለው", gender: "ሴት", ageInfo: "03 / 3" },
+        { regNo: "66", name: "ራያት አፋይለው ፈንታ", gender: "ሴት", ageInfo: "03 / 4" },
+        { regNo: "67", name: "እግዚር ይገስ ተመስገን", gender: "ሴት", ageInfo: "01 / 5" },
+        { regNo: "68", name: "ንላይ ይገስ ተመስገን", gender: "ወንድ", ageInfo: "01 / 2" },
+        { regNo: "69", name: "ህይወት ይገስ ተመስገን", gender: "ወንድ", ageInfo: "01 / 2" },
+        { regNo: "70", name: "አማኑኤል መንገሻ ጤናው", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "71", name: "ሀና ለአና አስገነህ", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "72", name: "ለረከት እንዳስማው አባው", gender: "ሴት", ageInfo: "01 / 1" },
+        { regNo: "73", name: "ሂሩት ሀይሉ መኮንን", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "74", name: "ብርቱካን ዘውዱ መለስ", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "75", name: "አዲስ መኮንን ዋቅቱ", gender: "ሴት", ageInfo: "01 / 7" },
+        { regNo: "76", name: "ዮሐንስ ዳኜ ገንቱ", gender: "ወንድ", ageInfo: "01 / 3" },
+        { regNo: "77", name: "ያለስ ጀምበር ቃል", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "78", name: "አስርሃም ጀምበር ቃል", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "79", name: "ትግስቱ አድናም ታደሰ", gender: "ወንድ", ageInfo: "02 / 4" },
+        { regNo: "80", name: "አለላን አባው ፍሬው", gender: "ወንድ", ageInfo: "01 / 5" },
+        { regNo: "81", name: "ዲሞስ አባው ፍሬው", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "82", name: "ደብረስ እንቻለው መኮንን", gender: "ሴት", ageInfo: "02 / 2" },
+        { regNo: "83", name: "አስርሃም ሙሉት ፍቃዱ", gender: "ወንድ", ageInfo: "01 / 7" },
+        { regNo: "84", name: "ፍቅር ጌታስንደል አንማው", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "85", name: "የኔቀለን ይርጋ ታምሩ", gender: "ሴት", ageInfo: "01 / 5" },
+        { regNo: "86", name: "ማስተዋል አያሌው ብርሃኔ", gender: "ወንድ", ageInfo: "01 / 5" },
+        { regNo: "87", name: "ሙሉነህ ላቀው መኮንን", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "88", name: "ብርሃን ሃይለየሱስ አለማየሁ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "89", name: "ንፁህ አበባው እንቻለው", gender: "ሴት", ageInfo: "03 / 7" },
+        { regNo: "90", name: "ገንቱ ላቀው አባታነህ", gender: "ሴት", ageInfo: "03 / 5" },
+        { regNo: "91", name: "በፍቃደማርያም መንግስቱ ሃላታ", gender: "ሴት", ageInfo: "02 / 4" },
+        { regNo: "92", name: "ሰላምን ንጉስ አታም", gender: "ሴት", ageInfo: "01 / 1" },
+        { regNo: "93", name: "ራያት ቃለመላክ እንዳለ", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "94", name: "ሀና ቃለመላክ እንዳለ", gender: "ሴት", ageInfo: "01 / 1" },
+        { regNo: "95", name: "ምስጋናው ፍሬው ሌሎች", gender: "ሴት", ageInfo: "01 / 7" },
+        { regNo: "96", name: "ንጉስ አዘመራው ሙሉ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "97", name: "መዝገቡ ተሻገር ጊዮን", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "98", name: "ህፃና ዮሐንስ ኪንለ", gender: "ወንድ", ageInfo: "03 / 1" },
+
+        { regNo: "99", name: "ቃልማም ወንድምነህ ዳኜ", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "100", name: "አስናቀላም ሀብቴ አንዳርጌ", gender: "ወንድ", ageInfo: "01 / 2" },
+        { regNo: "101", name: "ትግስት ጊዮን አንዳስማው", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "102", name: "መድሃኒት ንጉስ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "103", name: "ስራለ መስቀለር ይነታው", gender: "ወንድ", ageInfo: "01 / 10" },
+        { regNo: "104", name: "ፍቅር ነጋ ዋኜ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "105", name: "ትግስት ስናማው ሌሎች", gender: "ሴት", ageInfo: "01 / 7" },
+        { regNo: "106", name: "አርጋንአልማናላው ሌሎች", gender: "ወንድ", ageInfo: "01 / 3" },
+        { regNo: "107", name: "ያስራስ አዳናው ጤና", gender: "ወንድ", ageInfo: "03 / 6" },
+        { regNo: "108", name: "ሀይማኖት ይነታው ሌሎች", gender: "ሴት", ageInfo: "03 / 10" },
+        { regNo: "109", name: "አዳና አናጋው በታነህ", gender: "ሴት", ageInfo: "01 / 12" },
+        { regNo: "110", name: "አስራም ወንድምነህ ዳኜ", gender: "ወንድ", ageInfo: "01 / 3" },
+        { regNo: "111", name: "አቅርስው ወንድምነህ ዳኜ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "112", name: "አረጋት መርቆ ዳምጤ", gender: "ወንድ", ageInfo: "01 / 3" },
+        { regNo: "113", name: "ቃልኪዳን አንበስ ገበየሁ", gender: "ወንድ", ageInfo: "01 / 5" },
+        { regNo: "114", name: "እንዳመቀ ባናማው ተራ", gender: "ወንድ", ageInfo: "01 / 7" },
+        { regNo: "115", name: "ታዛ እንዳለ ዳኜ", gender: "ወንድ", ageInfo: "01 / 7" },
+        { regNo: "116", name: "ቃልኪዳን ስመረ ፈጠነ", gender: "ሴት", ageInfo: "02 / 2" },
+        { regNo: "117", name: "ምንይልት ሞላ ላላ", gender: "ወንድ", ageInfo: "02 / 3" },
+        { regNo: "118", name: "ሙሉነህ ቃል አያሌው", gender: "ሴት", ageInfo: "02 / 3" },
+        { regNo: "119", name: "ሀይማኖት ይለለማው ቂን", gender: "ሴት", ageInfo: "03 / 5" },
+        { regNo: "120", name: "ፀገነት አባይ አለማየሁ", gender: "ሴት", ageInfo: "03 / 3" },
+        { regNo: "121", name: "ለረከት ተስፋ ፈጠነ", gender: "ወንድ", ageInfo: "03 / 6" },
+        { regNo: "122", name: "ተመስገን ጊዮን አለ", gender: "ወንድ", ageInfo: "03 / 6" },
+        { regNo: "123", name: "ሀብታም ንጉስ ተኜ", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "124", name: "ምንይም ስመረ ፈጠነ", gender: "ወንድ", ageInfo: "02 / 4" },
+        { regNo: "125", name: "ሀያት አስማው አስማማው", gender: "ሴት", ageInfo: "03 / ልዩ" },
+        { regNo: "126", name: "ላንታየሁ ሙሉነህ ሙሉ", gender: "ወንድ", ageInfo: "02 / 6" },
+        { regNo: "127", name: "ናርዶስ ሜና አበበ", gender: "ሴት", ageInfo: "03 / 5" },
+        { regNo: "128", name: "አረጋ ዘነብ አንተ", gender: "ወንድ", ageInfo: "02 / 8" },
+        { regNo: "129", name: "ዘበናይ እንዳለ ጌታነህ", gender: "ሴት", ageInfo: "02 / 2" },
+        { regNo: "130", name: "ይደነት አበራ ተመስገን", gender: "ሴት", ageInfo: "02 / 4" },
+        { regNo: "131", name: "ላናይት ታምራን ላንታየሁ", gender: "ሴት", ageInfo: "03 / 3" },
+        { regNo: "132", name: "መንገር ባይዳ ቃል", gender: "ሴት", ageInfo: "01 / 7" },
+        { regNo: "133", name: "ሀና ሃሉን አያሌው አዲስ", gender: "ሴት", ageInfo: "02 / 15" },
+        { regNo: "134", name: "ወልደስፋ መስከረት እንዳማው", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "135", name: "በላይነው አያሌው ይተፈር", gender: "ወንድ", ageInfo: "03 / 5" },
+        { regNo: "136", name: "ማስተዋል አያሌው ይተፈር", gender: "ሴት", ageInfo: "03 / ቀጠሮ" },
+        { regNo: "137", name: "አገር ይስይደለው መኮንን", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "138", name: "ይሁለት ይስይደለው መኮንን", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "139", name: "ዳምጤ ባይ ቤተማርያም", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "140", name: "ተስፋሁን መላኩ", gender: "ወንድ", ageInfo: "-" },
+        { regNo: "141", name: "ተስፋሁን ስነወርቅ መላኩ", gender: "ወንድ", ageInfo: "03 / 4" },
+        { regNo: "142", name: "ፅጌረዳ ዘውዱ ስምያነህ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "143", name: "ስመኝ ማህተው ጊዮን", gender: "ሴት", ageInfo: "03 / 5" },
+        { regNo: "144", name: "ትግስት ንጉስ ባይ", gender: "ሴት", ageInfo: "03 / 3" },
+        { regNo: "145", name: "ለረከት መለስ ቃል", gender: "ወንድ", ageInfo: "03 / 5" },
+        { regNo: "146", name: "ቃልኪዳን ታምራን ላንታየሁ", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "147", name: "ቃልኪዳን ልቅናው አዲስ", gender: "ወንድ", ageInfo: "03 / 7" },
+
+        { regNo: "147b", name: "ትግስት ዳሬ ገበየሁ", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "148", name: "ይተያል ሰለለ መኮንን", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "149", name: "አስናቀ አዳነ ተመስገን", gender: "ሴት", ageInfo: "01 / 4" },
+        { regNo: "150", name: "አስማ ፈንታ ዳኜ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "151", name: "ሀይማኖት ሰለለ መኮንን", gender: "ሴት", ageInfo: "03 / 10" },
+        { regNo: "152", name: "ታዛ ዳምጤ ታደ", gender: "ሴት", ageInfo: "01 / 4" },
+        { regNo: "153", name: "ዘለለ ጌታ ሙሉ አዳም", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "154", name: "ያደለው እንዳው ገበየሁ", gender: "ሴት", ageInfo: "02 / 6" },
+        { regNo: "155", name: "ቃልኪዳን ይለቀል ሊያን", gender: "ወንድ", ageInfo: "01 / 2" },
+        { regNo: "156", name: "ቤተልሄም ተስፋ በላይ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "157", name: "ስላምን ልቅናው አባተ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "158", name: "ለረከት ወርቅነህ አባተ", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "159", name: "ለአቃል ምስሉ ጌታቸው", gender: "ወንድ", ageInfo: "01 / 2" },
+        { regNo: "160", name: "ዮናስ ስደግማቆል", gender: "ወንድ", ageInfo: "03 / 3" },
+        { regNo: "161", name: "ራያት ሞላ እንዳወቀ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "162", name: "ሳምራዊት ሰለለ አድማስ", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "163", name: "ትግስት ቀለ አስረስ አዲስ", gender: "ሴት", ageInfo: "04 / 1" },
+        { regNo: "164", name: "ዮሐንስ ማርማ ፋንታ", gender: "ሴት", ageInfo: "03 / 4" },
+        { regNo: "165", name: "ፍቅር ስማር ፋንታ", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "166", name: "ሂሩት ሀብቴ አባታነህ", gender: "ሴት", ageInfo: "01 / 8" },
+        { regNo: "167", name: "አማኑኤል ባይ ስርነህ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "168", name: "ቅዱስ ተራ እንዳወቀ", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "169", name: "ዩሌፍ ብርሃን አስሊል", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "170", name: "ብርቱካን ካሳሁን አደለ", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "171", name: "አለላ ይርጋ በላይ", gender: "ሴት", ageInfo: "02 / 2" },
+        { regNo: "172", name: "አስተባይ አንተ ተስፋ", gender: "ወንድ", ageInfo: "03 / 5" },
+        { regNo: "173", name: "አንተ ዋር አለማየሁ", gender: "ሴት", ageInfo: "03 / 3" },
+        { regNo: "174", name: "ሀሉን ስማቸው አለማየሁ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "175", name: "የአምቤት አበበ ቆንበር", gender: "ወንድ", ageInfo: "ፍሂው / 3" },
+        { regNo: "176", name: "ምስጋና አባይ ብርሃኔ", gender: "ሴት", ageInfo: "02 / 1" },
+        { regNo: "177", name: "አማን እንዳለው ዘለለ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "178", name: "ዳንኤል አስናቀ አስረስ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "179", name: "ቤዛይት ጫኔ እንዳያን", gender: "ወንድ", ageInfo: "02 / 2" },
+        { regNo: "180", name: "ጊዮን መስለ ለያለ", gender: "ሴት", ageInfo: "01 / 7" },
+        { regNo: "181", name: "ሀና አገና ዲሞስ", gender: "ሴት", ageInfo: "02 / 2" },
+        { regNo: "182", name: "አስርሃም አዳነ መለስ", gender: "ወንድ", ageInfo: "01 / 9" },
+        { regNo: "183", name: "ገነት አገና ዲሞስ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "184", name: "ቅድስት አገና ዲሞስ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "185", name: "አድስ ንጉስ አገና ጊዮን", gender: "ሴት", ageInfo: "01 / 4" },
+        { regNo: "186", name: "ያለህ ወረዳው ጫኔ", gender: "ሴት", ageInfo: "01 / 6" },
+        { regNo: "187", name: "አማኑኤል ወረዳው ጫኔ", gender: "ሴት", ageInfo: "02 / 7" },
+        { regNo: "188", name: "ሚዛነት ስምያነህ ጌታ", gender: "ወንድ", ageInfo: "02 / 3" },
+        { regNo: "189", name: "ለልጅነት ታምራን ታደሰ", gender: "ወንድ", ageInfo: "01 / 2" },
+        { regNo: "190", name: "ለደስታ ህይወት ታደሰ", gender: "ሴት", ageInfo: "01 / 1" },
+        { regNo: "191", name: "ትምርት አባታነህ ንላው", gender: "ወንድ", ageInfo: "03 / 7" },
+        { regNo: "192", name: "ህይወት መኮንን ዳንለ", gender: "ወንድ", ageInfo: "03 / 1" },
+
+        { regNo: "196", name: "ሄቦ ታቸው ለሃይለ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "197", name: "ይካንገኝ ታቸው ንጉስ", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "198", name: "ፀሐይ ብርሃኑ ምስጋናው", gender: "ሴት", ageInfo: "03 / 6" },
+        { regNo: "199", name: "ናትናኤል እንዳመቀ እንዳማው", gender: "ወንድ", ageInfo: "01 / 1" },
+        { regNo: "200", name: "መቅደስ አባይ እንዳለ", gender: "ሴት", ageInfo: "01 / 1" },
+        { regNo: "201", name: "ያለህ አፍሮ አገና ለያን", gender: "ሴት", ageInfo: "01 / 3" },
+        { regNo: "202", name: "ቤዛይት ምሩ አባ እ", gender: "ሴት", ageInfo: "01 / 9" },
+        { regNo: "203", name: "ደምስ ሞላ ይመር", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "204", name: "ስመኝ መሃንት አሞኜ", gender: "ሴት", ageInfo: "03 / 7" },
+        { regNo: "205", name: "ያለባል መኮንን አምኜ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "206", name: "ለተስፋ ጀምበር አለሙ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "207", name: "ተመስገን አባይ ሃይሉ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "208", name: "ለረከት ምሩ ዳኜ", gender: "ወንድ", ageInfo: "01 / 6" },
+        { regNo: "209", name: "ቃልኪዳን አርድአት አባተ", gender: "ሴት", ageInfo: "01 / 2" },
+        { regNo: "210", name: "ገበየሁ ምስጋና ምሩ", gender: "ወንድ", ageInfo: "02 / 3" },
+        { regNo: "211", name: "በላይነህ ስምያነህ አለማው", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "212", name: "ቃልኪዳን ምሩ ሞላ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "213", name: "ቃልኪዳን አዳርስ ታደሰ", gender: "ሴት", ageInfo: "03 / 3" },
+        { regNo: "214", name: "ለረከት አዲላው ታደሰ", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "215", name: "ቃልኪዳን ይቀለል ስምረ", gender: "ሴት", ageInfo: "04 / 1" },
+        { regNo: "216", name: "ታሪ አደለ አለማየሁ", gender: "ወንድ", ageInfo: "04 / 1" },
+        { regNo: "217", name: "ማር ቃል ጀምበር", gender: "ሴት", ageInfo: "03 / 1" },
+        { regNo: "218", name: "ዘለለው ምስጋና ንጉስ", gender: "ወንድ", ageInfo: "03 / 1" },
+        { regNo: "219", name: "ዳምጤ ታቸው", gender: "ሴት", ageInfo: "03 / 5" },
+        { regNo: "220", name: "ምንይል ሀይማኖት ታደለ", gender: "ወንድ", ageInfo: "03 / 2" },
+        { regNo: "221", name: "ዮናስ በላይ ላኜ", gender: "ሴት", ageInfo: "03 / 2" },
+        { regNo: "222", name: "መሠረት ይነታው ታደሰ", gender: "ሴት", ageInfo: "03 / 7" },
+        { regNo: "223", name: "ታምራት ታንታ ታደሰ", gender: "ወንድ", ageInfo: "03 / 5" },
+        { regNo: "224", name: "ትግስት አንተለው አለሙ", gender: "ሴት", ageInfo: "03 / 7" },
+        { regNo: "225", name: "ኤፍሬም እንዳለማው ዳኜ", gender: "ሴት", ageInfo: "1 / 4" },
+        { regNo: "226", name: "ህይወት ሃይሉ ዳኜ", gender: "ሴት", ageInfo: "02 / 4" },
+        { regNo: "227", name: "ለረከት ጫኔ ዳኜ", gender: "ወንድ", ageInfo: "02 / 1" },
+        { regNo: "228", name: "ሰላም ፍሬው ለህይወት ንጉስ", gender: "ሴት", ageInfo: "02 / 1" }
+    ];
+
+    function buildInitialRecords() {
+        return RAW_IMPORT_RECORDS.map((rec, idx) => ({
+            id: 1001 + idx,
+            regNo: rec.regNo,
+            name: rec.name,
+            gender: rec.gender,
+            age: rec.ageInfo,
+            kebele: "አነደድ ወረዳ (ያልተለየ ቀበሌ)",
+            status: "መደበኛ",
+            education: "በትምህርት ላይ",
+            guardianName: "-",
+            phone: "-",
+            supportNote: `ከመዝገብ ቁጥር ${rec.regNo} የተወሰደ`,
+            regDate: new Date().toLocaleDateString('am-ET'),
+            updatedAt: new Date().toISOString()
+        }));
+    }
+
     let dbRef = null;
     let useFirebase = false;
-    let childrenData = JSON.parse(localStorage.getItem('anededChildrenRecords')) || [];
+    let childrenData = JSON.parse(localStorage.getItem('anededChildrenRecords')) || buildInitialRecords();
 
     function initFirebaseIfConfigured() {
         const isConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
@@ -559,10 +843,15 @@
 
             dbRef.on('value', (snapshot) => {
                 const raw = snapshot.val() || {};
-                childrenData = Object.entries(raw).map(([fbKey, item]) => ({
+                const fbList = Object.entries(raw).map(([fbKey, item]) => ({
                     ...item,
                     _fbKey: fbKey
                 }));
+                if (fbList.length > 0) {
+                    childrenData = fbList;
+                } else if (childrenData.length === 0) {
+                    childrenData = buildInitialRecords();
+                }
                 localStorage.setItem('anededChildrenRecords', JSON.stringify(childrenData));
                 displayData();
             }, (err) => {
@@ -579,6 +868,31 @@
                 statusEl.textContent = "⚠️ Firebase ማስጀመር አልተቻለም - Local Storage እየተጠቀመ ነው";
             }
             displayData();
+        }
+    }
+
+    async function syncAllInitialToFirebase() {
+        const recordsToPush = buildInitialRecords();
+        localStorage.setItem('anededChildrenRecords', JSON.stringify(recordsToPush));
+        childrenData = recordsToPush;
+        displayData();
+
+        if (!useFirebase || !dbRef) {
+            alert('መረጃዎቹ በ Local Storage ተቀምጠዋል። ከ Firebase ጋር ሲገናኝ እንደገና ይሞክሩ።');
+            return;
+        }
+
+        try {
+            const updates = {};
+            recordsToPush.forEach((item) => {
+                const newKey = dbRef.push().key;
+                updates[newKey] = item;
+            });
+            await dbRef.update(updates);
+            alert(`በተሳካ ሁኔታ ${recordsToPush.length} የህፃናት መረጃዎች ወደ Firebase (andedchild) ገብተዋል!`);
+        } catch (err) {
+            console.error(err);
+            alert('ወደ Firebase ማስገባት አልተቻለም፤ እባክዎ የ Firebase Database Rules እና ኢንተርኔት ያረጋግጡ።');
         }
     }
 
@@ -816,13 +1130,13 @@
             return;
         }
 
-        const headers = ['መለያ ቁጥር', 'የህፃኑ ሙሉ ስም', 'ፆታ', 'ዕድሜ', 'ቀበሌ', 'የህፃኑ ሁኔታ', 'የትምህርት ሁኔታ', 'የአሳዳጊ ስም', 'ስልክ ቁጥር', 'የተደረገ ድጋፍ/ማስታወሻ', 'የተመዘገበበት ቀን'];
+        const headers = ['መለያ ቁጥር', 'የህፃኑ ሙሉ ስም', 'ፆታ', 'ዕድሜ/ክፍል', 'ቀበሌ', 'የህፃኑ ሁኔታ', 'የትምህርት ሁኔታ', 'የአሳዳጊ ስም', 'ስልክ ቁጥር', 'የተደረገ ድጋፍ/ማስታወሻ', 'የተመዘገበበት ቀን'];
 
         const rows = childrenData.map(child => [
             `"ANE-${child.id}"`,
             `"${String(child.name || '').replace(/"/g, '""')}"`,
             `"${String(child.gender || '').replace(/"/g, '""')}"`,
-            child.age,
+            `"${String(child.age || '').replace(/"/g, '""')}"`,
             `"${String(child.kebele || '').replace(/"/g, '""')}"`,
             `"${String(child.status || '').replace(/"/g, '""')}"`,
             `"${String(child.education || '').replace(/"/g, '""')}"`,
